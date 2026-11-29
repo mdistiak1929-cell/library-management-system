@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Issue & Return Books</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .nav a {
+            margin-right: 15px;
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        form {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        select,
+        input {
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 9px 16px;
+            background: #d97706;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .filter-btn {
+            background: #e2e8f0;
+            color: #1e293b;
+            padding: 6px 14px;
+            font-size: 13px;
+        }
+
+        .filter-btn.active {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-return {
+            background: #16a34a;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 11px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #d97706;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8fafc;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <h2 style="margin:0;">Issue & Return Books</h2>
+            <div class="nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="books.html">Books</a>
+                <a href="members.html">Members</a>
+            </div>
+        </div>
+
+        <form id="loanForm">
+            <select id="bookSelect" required>
+                <option value="">-- Select Available Book --</option>
+            </select>
+            <select id="memberSelect" required>
+                <option value="">-- Select Member --</option>
+            </select>
+            <label><b>Due Date:</b></label>
+            <input type="date" id="dueDate" required>
+            <button type="submit">Issue Book</button>
+        </form>
+
+        <!-- ফিল্টার বাটনসমূহ -->
+        <div class="filter-bar">
+            <button type="button" class="filter-btn active" onclick="setFilter('ALL', this)">All Records</button>
+            <button type="button" class="filter-btn" onclick="setFilter('ACTIVE', this)">Active Loans</button>
+            <button type="button" class="filter-btn" onclick="setFilter('OVERDUE', this)">Overdue Only</button>
+            <button type="button" class="filter-btn" onclick="setFilter('RETURNED', this)">Returned</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Book Title</th>
+                    <th>Member</th>
+                    <th>Issued By</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Return Date</th>
+                    <th>Fine (10 BDT/d)</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="loansTable"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = 'index.html';
+        let allLoans = [];
+        let currentFilter = 'ALL';
+
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        document.getElementById('dueDate').value = nextWeek.toISOString().split('T')[0];
+
+        async function loadAvailableBooks() {
+            const res = await fetch('/api/books');
+            const books = await res.json();
+            const available = books.filter(b => b.status === 'AVAILABLE');
+            document.getElementById('bookSelect').innerHTML = '<option value="">-- Select Available Book --</option>' +
+                available.map(b => `<option value="${b.book_id}">${b.title} (${b.isbn})</option>`).join('');
+        }
+
+        async function loadMembersDropdown() {
+            const res = await fetch('/api/members');
+            const members = await res.json();
+            document.getElementById('memberSelect').innerHTML = '<option value="">-- Select Member --</option>' +
+                members.map(m => `<option value="${m.member_id}">${m.full_name} (${m.phone})</option>`).join('');
+        }
+
+        async function loadLoans() {
+            const res = await fetch('/api/loans');
+            allLoans = await res.json();
+            renderLoans();
+        }
+
+        function setFilter(type, btn) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderLoans();
+        }
+
+        function renderLoans() {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const processed = allLoans.map(l => {
+                const issueDate = l.issue_date ? l.issue_date.split('T')[0] : '';
+                const dueDateStr = l.due_date ? l.due_date.split('T')[0] : '';
+                const returnDate = l.return_date ? l.return_date.split('T')[0] : '-';
+                const isActive = l.status === 'ACTIVE';
+
+                const dueObj = new Date(dueDateStr);
+                const compareDate = isActive ? today : new Date(returnDate);
+                const diffDays = Math.floor((compareDate - dueObj) / (1000 * 60 * 60 * 24));
+                const fine = diffDays > 0 ? diffDays * 10 : 0;
+                const isOverdue = isActive && diffDays > 0;
+
+                return { ...l, issueDate, dueDateStr, returnDate, isActive, fine, isOverdue };
+            });
+
+            const filtered = processed.filter(l => {
+                if (currentFilter === 'ACTIVE') return l.isActive;
+                if (currentFilter === 'OVERDUE') return l.isOverdue;
+                if (currentFilter === 'RETURNED') return !l.isActive;
+                return true;
+            });
+
+            document.getElementById('loansTable').innerHTML = filtered.map(l => `
+                <tr>
+                    <td>${l.loan_id}</td>
+                    <td>${l.book_title}</td>
+                    <td>${l.member_name}</td>
+                    <td>${l.issued_by_name}</td>
+                    <td>${l.issueDate}</td>
+                    <td>${l.dueDateStr}</td>
+                    <td>${l.returnDate}</td>
+                    <td style="color:${l.fine > 0 ? '#dc2626' : '#16a34a'}; font-weight:bold;">${l.fine} BDT</td>
+                    <td style="color:${l.isOverdue ? '#dc2626' : (l.isActive ? '#d97706' : '#16a34a')}; font-weight:bold;">
+                        ${l.isOverdue ? 'OVERDUE' : l.status}
+                    </td>
+                    <td>
+                        ${l.isActive ? `<button class="btn-return" onclick="returnBook(${l.loan_id})">Return Book</button>` : 'Completed'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('loanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                book_id: document.getElementById('bookSelect').value,
+                member_id: document.getElementById('memberSelect').value,
+                issued_by: user.user_id,
+                due_date: document.getElementById('dueDate').value
+            };
+            const res = await fetch('/api/loans', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                loadAvailableBooks();
+                loadLoans();
+            }
+        });
+
+        async function returnBook(loanId) {
+            if (!confirm('বইটি কি ফেরত নেওয়া নিশ্চিত করবেন?')) return;
+            const res = await fetch(`/api/loans/${loanId}/return`, { method: 'PUT' });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                loadAvailableBooks();
+                loadLoans();
+            }
+        }
+
+        loadAvailableBooks();
+        loadMembersDropdown();
+        loadLoans();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+            max-width: 750px;
+            width: 90%;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #1e293b;
+            font-size: 26px;
+        }
+
+        .nav-buttons {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 25px 0 35px 0;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-orange {
+            background: #d97706;
+        }
+
+        .btn-teal {
+            background: #0d9488;
+        }
+
+        .btn-blue {
+            background: #2563eb;
+        }
+
+        .btn-red {
+            background: #dc2626;
+        }
+
+        .cards {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 25px 20px;
+            border-radius: 10px;
+            width: 180px;
+            text-align: center;
+        }
+
+        .card h3 {
+            margin: 0 0 10px 0;
+            color: #475569;
+            font-size: 16px;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 32px;
+            font-weight: bold;
+            color: #0f172a;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Welcome, <span id="userName"></span> (<span id="userRole"></span>)</h2>
+
+        <div class="nav-buttons">
+            <a href="loans.html" class="btn btn-orange">Issue / Return Books</a>
+            <a href="members.html" class="btn btn-teal">Manage Members</a>
+            <a href="books.html" class="btn btn-blue">Manage Books</a>
+            <button class="btn btn-red" onclick="logout()">Logout</button>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Total Books</h3>
+                <p id="booksCount">0</p>
+            </div>
+            <div class="card">
+                <h3>Total Members</h3>
+                <p id="membersCount">0</p>
+            </div>
+            <div class="card">
+                <h3>Active Loans</h3>
+                <p id="loansCount">0</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = 'index.html';
+
+        document.getElementById('userName').innerText = user.name;
+        document.getElementById('userRole').innerText = user.role;
+
+        async function loadStats() {
+            const res = await fetch('/api/stats');
+            const stats = await res.json();
+            document.getElementById('booksCount').innerText = stats.totalBooks;
+            document.getElementById('membersCount').innerText = stats.totalMembers;
+            document.getElementById('loansCount').innerText = stats.activeLoans;
+        }
+        loadStats();
+
+        function logout() {
+            localStorage.removeItem('user');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+
+</html>

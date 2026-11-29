@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Members</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .nav a {
+            margin-right: 15px;
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        form,
+        .search-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        input {
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 160px;
+        }
+
+        .search-box input {
+            max-width: 350px;
+            border: 2px solid #0d9488;
+        }
+
+        button {
+            padding: 9px 16px;
+            background: #0d9488;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-cancel {
+            background: #64748b;
+        }
+
+        .btn-edit {
+            background: #2563eb;
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+
+        .btn-delete {
+            background: #dc2626;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #0d9488;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8fafc;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <h2 style="margin:0;">Members Management</h2>
+            <div class="nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="books.html">Books</a>
+                <a href="loans.html">Issue / Return</a>
+            </div>
+        </div>
+
+        <form id="memberForm">
+            <input type="hidden" id="editMemberId">
+            <input type="text" id="fullName" placeholder="Full Name" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <input type="text" id="phone" placeholder="Phone Number" required>
+            <button type="submit" id="submitBtn">Add Member</button>
+            <button type="button" id="cancelBtn" class="btn-cancel" style="display:none;"
+                onclick="resetForm()">Cancel</button>
+        </form>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by Name, Email, or Phone..."
+                onkeyup="filterMembers()">
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Active Loans</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="membersTable"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = 'index.html';
+        let allMembers = [];
+
+        async function loadMembers() {
+            const res = await fetch('/api/members');
+            allMembers = await res.json();
+            renderMembers(allMembers);
+        }
+
+        function renderMembers(members) {
+            const tbody = document.getElementById('membersTable');
+            tbody.innerHTML = members.map(m => `
+                <tr>
+                    <td>${m.member_id}</td>
+                    <td>${m.full_name}</td>
+                    <td>${m.email}</td>
+                    <td>${m.phone}</td>
+                    <td><b>${m.active_loans}</b></td>
+                    <td>${m.status}</td>
+                    <td>
+                        <button class="btn-edit" onclick='startEdit(${JSON.stringify(m)})'>Edit</button>
+                        ${(user.role === 'ADMIN' && m.active_loans === 0) ? `<button class="btn-delete" onclick="deleteMember(${m.member_id})">Delete</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterMembers() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            renderMembers(allMembers.filter(m =>
+                m.full_name.toLowerCase().includes(q) ||
+                (m.email && m.email.toLowerCase().includes(q)) ||
+                (m.phone && m.phone.includes(q))
+            ));
+        }
+
+        function startEdit(member) {
+            document.getElementById('editMemberId').value = member.member_id;
+            document.getElementById('fullName').value = member.full_name;
+            document.getElementById('email').value = member.email;
+            document.getElementById('phone').value = member.phone;
+            document.getElementById('submitBtn').innerText = 'Update Member';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+        }
+
+        function resetForm() {
+            document.getElementById('memberForm').reset();
+            document.getElementById('editMemberId').value = '';
+            document.getElementById('submitBtn').innerText = 'Add Member';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+
+        async function deleteMember(memberId) {
+            if (!confirm('আপনি কি নিশ্চিতভাবে এই মেম্বারকে ডিলিট করতে চান?')) return;
+            const res = await fetch(`/api/members/${memberId}`, { method: 'DELETE' });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadMembers();
+        }
+
+        document.getElementById('memberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+                alert('দয়া করে একটি সঠিক ইমেইল দিন (যেমন: user@example.com)');
+                return;
+            }
+
+            const editId = document.getElementById('editMemberId').value;
+            const payload = {
+                full_name: document.getElementById('fullName').value,
+                email,
+                phone: document.getElementById('phone').value
+            };
+
+            const url = editId ? `/api/members/${editId}` : '/api/members';
+            const method = editId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                resetForm();
+                loadMembers();
+            }
+        });
+
+        loadMembers();
+    </script>
+</body>
+
+</html>

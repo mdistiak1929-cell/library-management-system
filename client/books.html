@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Manage Books</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 1050px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+
+        .nav a {
+            margin-right: 15px;
+            text-decoration: none;
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        form,
+        .search-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        input {
+            padding: 9px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .search-box input {
+            max-width: 350px;
+            border: 2px solid #2563eb;
+        }
+
+        button {
+            padding: 9px 16px;
+            background: #16a34a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-cancel {
+            background: #64748b;
+        }
+
+        .btn-edit {
+            background: #2563eb;
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+
+        .btn-delete {
+            background: #dc2626;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        th {
+            background: #2563eb;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f8fafc;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <h2 style="margin:0;">Books Management</h2>
+            <div class="nav">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="members.html">Members</a>
+                <a href="loans.html">Issue / Return</a>
+            </div>
+        </div>
+
+        <!-- বই যোগ বা এডিট করার ফর্ম -->
+        <form id="bookForm">
+            <input type="hidden" id="editBookId">
+            <input type="text" id="isbn" placeholder="ISBN (e.g. 978-0132350884)" required>
+            <input type="text" id="title" placeholder="Book Title" required>
+            <input type="text" id="author" placeholder="Author Name" required>
+            <input type="text" id="category" placeholder="Category" required>
+            <input type="number" id="year" placeholder="Year" required>
+            <button type="submit" id="submitBtn">Add Book</button>
+            <button type="button" id="cancelBtn" class="btn-cancel" style="display:none;"
+                onclick="resetForm()">Cancel</button>
+        </form>
+
+        <!-- লাইভ সার্চ -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search by Title, Author, or ISBN..."
+                onkeyup="filterBooks()">
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>ISBN</th>
+                    <th>Title</th>
+                    <th>Author</th>
+                    <th>Category</th>
+                    <th>Year</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="booksTable"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = 'index.html';
+        let allBooks = [];
+
+        async function loadBooks() {
+            const res = await fetch('/api/books');
+            allBooks = await res.json();
+            renderBooks(allBooks);
+        }
+
+        function renderBooks(books) {
+            const tbody = document.getElementById('booksTable');
+            tbody.innerHTML = books.map(b => `
+                <tr>
+                    <td>${b.book_id}</td>
+                    <td>${b.isbn}</td>
+                    <td>${b.title}</td>
+                    <td>${b.author}</td>
+                    <td>${b.category}</td>
+                    <td>${b.publication_year}</td>
+                    <td><b style="color:${b.status === 'AVAILABLE' ? '#16a34a' : '#d97706'}">${b.status}</b></td>
+                    <td>
+                        <button class="btn-edit" onclick='startEdit(${JSON.stringify(b)})'>Edit</button>
+                        ${(user.role === 'ADMIN' && b.status === 'AVAILABLE') ? `<button class="btn-delete" onclick="deleteBook(${b.book_id})">Delete</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterBooks() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            renderBooks(allBooks.filter(b =>
+                b.title.toLowerCase().includes(q) ||
+                b.author.toLowerCase().includes(q) ||
+                (b.isbn && b.isbn.toLowerCase().includes(q))
+            ));
+        }
+
+        function startEdit(book) {
+            document.getElementById('editBookId').value = book.book_id;
+            document.getElementById('isbn').value = book.isbn;
+            document.getElementById('title').value = book.title;
+            document.getElementById('author').value = book.author;
+            document.getElementById('category').value = book.category;
+            document.getElementById('year').value = book.publication_year;
+            document.getElementById('submitBtn').innerText = 'Update Book';
+            document.getElementById('cancelBtn').style.display = 'inline-block';
+        }
+
+        function resetForm() {
+            document.getElementById('bookForm').reset();
+            document.getElementById('editBookId').value = '';
+            document.getElementById('submitBtn').innerText = 'Add Book';
+            document.getElementById('cancelBtn').style.display = 'none';
+        }
+
+        async function deleteBook(bookId) {
+            if (!confirm('আপনি কি নিশ্চিতভাবে এই বইটি ডিলিট করতে চান?')) return;
+            const res = await fetch(`/api/books/${bookId}`, { method: 'DELETE' });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) loadBooks();
+        }
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editBookId').value;
+            const payload = {
+                isbn: document.getElementById('isbn').value,
+                title: document.getElementById('title').value,
+                author: document.getElementById('author').value,
+                category: document.getElementById('category').value,
+                publication_year: document.getElementById('year').value
+            };
+
+            const url = editId ? `/api/books/${editId}` : '/api/books';
+            const method = editId ? 'PUT' : 'POST';
+
+            const res = await fetch(url, {
+                method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                resetForm();
+                loadBooks();
+            }
+        });
+
+        loadBooks();
+    </script>
+</body>
+
+</html>
