@@ -266,6 +266,35 @@ app.put('/api/loans/:id/return', async (req, res) => {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+// ১৫. নির্দিষ্ট একটি লোন রেকর্ড ডিলিট করার API
+app.delete('/api/loans/:id', async (req, res) => {
+    const loanId = req.params.id;
+    try {
+        const [loanRows] = await db.query('SELECT book_id, status FROM loans WHERE loan_id = ?', [loanId]);
+        if (loanRows.length === 0) {
+            return res.status(404).json({ success: false, message: 'রেকর্ডটি পাওয়া যায়নি!' });
+        }
+        // বইটি যদি ACTIVE/ISSUED অবস্থায় থাকে, তবে ডিলিট করার আগে AVAILABLE করে দেওয়া হচ্ছে
+        if (loanRows[0].status === 'ACTIVE') {
+            await db.query('UPDATE books SET status = "AVAILABLE" WHERE book_id = ?', [loanRows[0].book_id]);
+        }
+        await db.query('DELETE FROM loans WHERE loan_id = ?', [loanId]);
+        res.json({ success: true, message: 'লোন রেকর্ডটি ডিলিট করা হয়েছে!' });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// ১৬. সব লোন রেকর্ড একসাথে ডিলিট (Clear All) করার API
+app.delete('/api/loans', async (req, res) => {
+    try {
+        await db.query('UPDATE books SET status = "AVAILABLE" WHERE status = "ISSUED"');
+        await db.query('DELETE FROM loans');
+        res.json({ success: true, message: 'সব লোন রেকর্ড সফলভাবে ডিলিট করা হয়েছে!' });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

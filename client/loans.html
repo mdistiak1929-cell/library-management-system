@@ -13,7 +13,7 @@
         }
 
         .container {
-            max-width: 1100px;
+            max-width: 1120px;
             margin: 0 auto;
             background: white;
             padding: 30px;
@@ -70,8 +70,17 @@
 
         .filter-bar {
             display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
             gap: 8px;
             margin-bottom: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
         .filter-btn {
@@ -86,8 +95,25 @@
             color: white;
         }
 
+        .btn-clear-all {
+            background: #dc2626;
+            padding: 7px 14px;
+            font-size: 13px;
+        }
+
+        .btn-clear-all:hover {
+            background: #b91c1c;
+        }
+
         .btn-return {
             background: #16a34a;
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-right: 4px;
+        }
+
+        .btn-delete {
+            background: #dc2626;
             padding: 5px 10px;
             font-size: 12px;
         }
@@ -139,12 +165,15 @@
             <button type="submit">Issue Book</button>
         </form>
 
-        <!-- ফিল্টার বাটনসমূহ -->
+        <!-- ফিল্টার ও Clear All বাটন -->
         <div class="filter-bar">
-            <button type="button" class="filter-btn active" onclick="setFilter('ALL', this)">All Records</button>
-            <button type="button" class="filter-btn" onclick="setFilter('ACTIVE', this)">Active Loans</button>
-            <button type="button" class="filter-btn" onclick="setFilter('OVERDUE', this)">Overdue Only</button>
-            <button type="button" class="filter-btn" onclick="setFilter('RETURNED', this)">Returned</button>
+            <div class="filter-group">
+                <button type="button" class="filter-btn active" onclick="setFilter('ALL', this)">All Records</button>
+                <button type="button" class="filter-btn" onclick="setFilter('ACTIVE', this)">Active Loans</button>
+                <button type="button" class="filter-btn" onclick="setFilter('OVERDUE', this)">Overdue Only</button>
+                <button type="button" class="filter-btn" onclick="setFilter('RETURNED', this)">Returned</button>
+            </div>
+            <button type="button" class="btn-clear-all" onclick="clearAllLoans()">Clear All Records</button>
         </div>
 
         <table>
@@ -244,7 +273,8 @@
                         ${l.isOverdue ? 'OVERDUE' : l.status}
                     </td>
                     <td>
-                        ${l.isActive ? `<button class="btn-return" onclick="returnBook(${l.loan_id})">Return Book</button>` : 'Completed'}
+                        ${l.isActive ? `<button class="btn-return" onclick="returnBook(${l.loan_id})">Return</button>` : ''}
+                        <button class="btn-delete" onclick="deleteLoan(${l.loan_id})">Delete</button>
                     </td>
                 </tr>
             `).join('');
@@ -274,6 +304,32 @@
         async function returnBook(loanId) {
             if (!confirm('বইটি কি ফেরত নেওয়া নিশ্চিত করবেন?')) return;
             const res = await fetch(`/api/loans/${loanId}/return`, { method: 'PUT' });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                loadAvailableBooks();
+                loadLoans();
+            }
+        }
+
+        async function deleteLoan(loanId) {
+            if (!confirm('আপনি কি এই রেকর্ডটি ডিলিট করতে চান?')) return;
+            const res = await fetch(`/api/loans/${loanId}`, { method: 'DELETE' });
+            const data = await res.json();
+            alert(data.message);
+            if (data.success) {
+                loadAvailableBooks();
+                loadLoans();
+            }
+        }
+
+        async function clearAllLoans() {
+            if (allLoans.length === 0) {
+                alert('ডিলিট করার মতো কোনো রেকর্ড নেই!');
+                return;
+            }
+            if (!confirm('সতর্কতা: আপনি কি নিশ্চিতভাবে সব লোন রেকর্ড একবারে মুছে ফেলতে চান?')) return;
+            const res = await fetch('/api/loans', { method: 'DELETE' });
             const data = await res.json();
             alert(data.message);
             if (data.success) {
