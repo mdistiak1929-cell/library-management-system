@@ -10,7 +10,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '../client')));
 
 function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+    return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
 }
 
 // ১. লগইন API
@@ -295,7 +295,39 @@ app.delete('/api/loans', async (req, res) => {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+// ১৭. Continue with Google / Varsity Gmail Quick Auth API
+app.post('/api/google-auth', async (req, res) => {
+    const { full_name, email } = req.body;
+    if (!email || !isValidEmail(email)) {
+        return res.status(400).json({ success: false, message: 'সঠিক Google বা Varsity ইমেইল দিন!' });
+    }
+    try {
+        const [existing] = await db.query(
+            'SELECT user_id, full_name, email, role FROM users WHERE email = ?',
+            [email]
+        );
+        if (existing.length > 0) {
+            return res.json({
+                success: true,
+                message: 'Google অ্যাকাউন্টের মাধ্যমে লগইন সফল হয়েছে!',
+                user: existing[0]
+            });
+        }
 
+        const nameToUse = full_name && full_name.trim() !== '' ? full_name.trim() : email.split('@')[0];
+        const [result] = await db.query(
+            'INSERT INTO users (full_name, email, password, role) VALUES (?, ?, ?, ?)',
+            [nameToUse, email, 'GOOGLE_OAUTH_USER', 'LIBRARIAN']
+        );
+        res.json({
+            success: true,
+            message: 'Google অ্যাকাউন্ট দিয়ে নতুন অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!',
+            user: { user_id: result.insertId, full_name: nameToUse, email, role: 'LIBRARIAN' }
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
