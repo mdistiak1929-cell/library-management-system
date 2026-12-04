@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 04, 2026 at 03:00 PM
+-- Generation Time: Dec 04, 2026 at 08:14 PM
 -- Server version: 10.11.19-MariaDB
 -- PHP Version: 8.5.13
 
@@ -120,7 +120,7 @@ CREATE TABLE `members` (
 --
 
 INSERT INTO `members` (`member_id`, `full_name`, `email`, `phone`, `status`) VALUES
-(1, 'Istiak Moin', 'md.istiak1929@gmail.com', '01843851917', 'ACTIVE');
+(2, 'Md.Istiak', 'md.istiak@gmail.com', '018243851817', 'ACTIVE');
 
 -- --------------------------------------------------------
 
@@ -134,15 +134,19 @@ CREATE TABLE `users` (
   `email` varchar(150) NOT NULL,
   `password_hash` varchar(255) NOT NULL,
   `role` enum('ADMIN','LIBRARIAN') NOT NULL DEFAULT 'LIBRARIAN',
-  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE'
+  `status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  `full_name` varchar(100) DEFAULT NULL,
+  `password` varchar(255) NOT NULL DEFAULT '123456'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`user_id`, `name`, `email`, `password_hash`, `role`, `status`) VALUES
-(1, 'System ', 'admin@gmail.com', 'admin123', 'ADMIN', 'ACTIVE');
+INSERT INTO `users` (`user_id`, `name`, `email`, `password_hash`, `role`, `status`, `full_name`, `password`) VALUES
+(1, 'System ', 'admin@gmail.com', 'admin123', 'ADMIN', 'ACTIVE', NULL, '123456'),
+(2, '', 'mdistiak1929@gmail.com', '', 'LIBRARIAN', 'ACTIVE', 'Md. Istiak Zaman', 'GOOGLE_OAUTH_USER'),
+(3, '', 'istiak.m@uttarauniversity.edu.bd', '', 'LIBRARIAN', 'ACTIVE', 'Md. Istiak Zaman', 'GOOGLE_OAUTH_USER');
 
 --
 -- Indexes for dumped tables
@@ -224,13 +228,13 @@ ALTER TABLE `loans`
 -- AUTO_INCREMENT for table `members`
 --
 ALTER TABLE `members`
-  MODIFY `member_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `member_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- Constraints for dumped tables
