@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 29, 2026 at 01:31 PM
+-- Generation Time: Dec 04, 2026 at 03:00 PM
 -- Server version: 10.11.19-MariaDB
 -- PHP Version: 8.5.13
 
@@ -37,7 +37,9 @@ CREATE TABLE `authors` (
 --
 
 INSERT INTO `authors` (`author_id`, `full_name`) VALUES
-(1, 'Ian Sommerville');
+(1, 'Ian Sommerville'),
+(2, 'Robert C.Martin'),
+(3, 'nusrat');
 
 -- --------------------------------------------------------
 
@@ -78,7 +80,9 @@ CREATE TABLE `categories` (
 --
 
 INSERT INTO `categories` (`category_id`, `category_name`) VALUES
-(1, 'Computer Science');
+(3, 'computer'),
+(1, 'Computer Science'),
+(2, 'Software Engineering');
 
 -- --------------------------------------------------------
 
@@ -110,6 +114,13 @@ CREATE TABLE `members` (
   `phone` varchar(30) DEFAULT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'ACTIVE'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `members`
+--
+
+INSERT INTO `members` (`member_id`, `full_name`, `email`, `phone`, `status`) VALUES
+(1, 'Istiak Moin', 'md.istiak1929@gmail.com', '01843851917', 'ACTIVE');
 
 -- --------------------------------------------------------
 
@@ -189,31 +200,31 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `authors`
 --
 ALTER TABLE `authors`
-  MODIFY `author_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `author_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `books`
 --
 ALTER TABLE `books`
-  MODIFY `book_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `book_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `categories`
 --
 ALTER TABLE `categories`
-  MODIFY `category_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `category_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `loans`
 --
 ALTER TABLE `loans`
-  MODIFY `loan_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `loan_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `members`
 --
 ALTER TABLE `members`
-  MODIFY `member_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `member_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `users`
