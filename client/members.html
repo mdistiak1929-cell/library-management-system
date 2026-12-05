@@ -1,282 +1,315 @@
-<!--Module Developed by:Israt Jahan Tamanna(ID:2241081388)-->
+<!-- Module: Member Management | Developed by: Israt Jahan Tamanna -->
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <title>Manage Members - Library System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Library Members</title>
     <style>
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background: #f4f6f9;
+        * {
+            box-sizing: border-box;
             margin: 0;
-            padding: 30px 15px;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
-
+        body {
+            background-color: #f4f7f6;
+            padding: 30px;
+            color: #333;
+        }
         .container {
-            max-width: 1050px;
+            max-width: 1150px;
             margin: 0 auto;
-            background: white;
+            background: #ffffff;
             padding: 30px;
             border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.06);
         }
-
-        .top-bar {
+        .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
-            gap: 10px;
-            border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 15px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eaeaea;
+            margin-bottom: 25px;
+        }
+        .header h1 {
+            font-size: 26px;
+            color: #111;
+            font-weight: 700;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: #1a66ff;
+            font-weight: 600;
+            margin-left: 20px;
+            font-size: 15px;
+        }
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+        .form-box {
+            background: #f9fbfd;
+            border: 1px solid #e1e8ed;
+            padding: 18px;
+            border-radius: 8px;
             margin-bottom: 20px;
         }
-
-        .nav a {
-            margin-right: 15px;
-            text-decoration: none;
-            color: #2563eb;
-            font-weight: bold;
-        }
-
-        form {
-            background: #f8fafc;
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
+        .form-row {
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
-            align-items: center;
-            margin-bottom: 15px;
         }
-
-        input {
-            padding: 9px 11px;
-            border: 1px solid #cbd5e1;
+        .form-row input {
+            flex: 1;
+            min-width: 160px;
+            padding: 10px 12px;
+            border: 1px solid #ccc;
             border-radius: 6px;
             font-size: 14px;
-            flex: 1;
-            min-width: 180px;
+            outline: none;
         }
-
-        button {
-            padding: 9px 16px;
-            background: #2563eb;
+        .form-row input:focus {
+            border-color: #1a66ff;
+        }
+        .btn-submit {
+            background-color: #1a66ff;
             color: white;
             border: none;
+            padding: 10px 20px;
             border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
             cursor: pointer;
-            font-weight: bold;
+            transition: background 0.2s;
         }
-
-        button:hover {
-            background: #1d4ed8;
+        .btn-submit:hover {
+            background-color: #004de6;
         }
-
-        .btn-cancel {
-            background: #64748b;
-        }
-
-        .btn-edit {
-            background: #d97706;
-            padding: 5px 10px;
-            font-size: 12px;
-            margin-right: 4px;
-        }
-
-        .btn-delete {
-            background: #dc2626;
-            padding: 5px 10px;
-            font-size: 12px;
-        }
-
         .search-box {
-            width: 100%;
-            max-width: 380px;
-            margin-bottom: 15px;
-            box-sizing: border-box;
+            margin-bottom: 20px;
         }
-
+        .search-box input {
+            width: 320px;
+            max-width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: #1a66ff;
+        }
         table {
             width: 100%;
             border-collapse: collapse;
+            margin-top: 10px;
         }
-
-        th,
-        td {
-            padding: 11px;
-            border: 1px solid #e2e8f0;
+        thead {
+            background-color: #1a66ff;
+            color: #ffffff;
+        }
+        th, td {
+            padding: 13px 15px;
             text-align: left;
+            border-bottom: 1px solid #e6e6e6;
             font-size: 14px;
         }
-
-        th {
-            background: #2563eb;
+        tbody tr:hover {
+            background-color: #f5f8ff;
+        }
+        .btn-edit {
+            background-color: #e68a00;
             color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 5px;
         }
-
-        tr:nth-child(even) {
-            background: #f8fafc;
+        .btn-edit:hover {
+            background-color: #cc7a00;
         }
-
-        .badge-varsity {
-            background: #dcfce7;
-            color: #166534;
-            padding: 2px 7px;
-            border-radius: 4px;
-            font-size: 11px;
-            font-weight: bold;
-            margin-left: 6px;
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
         }
-
-        .hidden {
-            display: none;
+        .btn-delete:hover {
+            background-color: #b02a37;
         }
     </style>
 </head>
-
 <body>
-    <div class="container">
-        <div class="top-bar">
-            <h2 style="margin:0;">Manage Library Members</h2>
-            <div class="nav">
-                <a href="dashboard.html">Dashboard</a>
-                <a href="books.html">Books</a>
-                <a href="loans.html">Issue & Return</a>
-            </div>
+
+<div class="container">
+    <div class="header">
+        <h1>Manage Library Members</h1>
+        <div class="nav-links">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="books.html">Books</a>
+            <a href="loans.html">Issue & Return</a>
         </div>
-
-        <!-- Add / Edit Member Form -->
-        <form id="memberForm">
-            <input type="hidden" id="memberId">
-            <input type="text" id="fullName" placeholder="Full Name" required>
-            <input type="email" id="email" placeholder="Email Address" required>
-            <input type="text" id="phone" placeholder="Phone Number (e.g. 017XXXXXXXX)" required>
-            <input type="text" id="address" placeholder="Address / Department">
-            <button type="submit" id="submitBtn">Add Member</button>
-            <button type="button" id="cancelEditBtn" class="btn-cancel hidden" onclick="resetForm()">Cancel</button>
-        </form>
-
-        <!-- Live Search -->
-        <input type="text" id="searchInput" class="search-box"
-            placeholder="Search by name, Gmail, varsity email, or phone..." onkeyup="filterMembers()">
-
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Full Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Address / Dept</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody id="membersTable"></tbody>
-        </table>
     </div>
 
-    <script>
-        const user = JSON.parse(localStorage.getItem('user'));
-        if (!user) window.location.href = 'index.html';
-        let allMembers = [];
+    <div class="form-box">
+        <form id="memberForm" class="form-row">
+            <input type="hidden" id="memberId">
+            <input type="text" id="studentId" placeholder="Student ID (e.g. 221-15-1234)" required>
+            <input type="text" id="fullName" placeholder="Full Name" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <input type="text" id="phone" placeholder="Phone Number (e.g. 017XXXX...)" required>
+            <input type="text" id="department" placeholder="Department (e.g. CSE)" required>
+            <button type="submit" id="submitBtn" class="btn-submit">Add Member</button>
+        </form>
+    </div>
 
-        async function loadMembers() {
-            const res = await fetch('/api/members');
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search by Name, Student ID, Email or Dept...">
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>SL</th>
+                <th>Student ID</th>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Department</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="memberTableBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const API_URL = '/api/members';
+    let allMembers = [];
+
+    async function loadMembers() {
+        try {
+            const res = await fetch(API_URL);
             allMembers = await res.json();
-            renderMembers(allMembers);
+            renderTable(allMembers);
+        } catch (err) {
+            console.error('Error loading members:', err);
+        }
+    }
+
+    function renderTable(members) {
+        const tbody = document.getElementById('memberTableBody');
+        tbody.innerHTML = '';
+
+        if (members.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#777;">No members found.</td></tr>';
+            return;
         }
 
-        function renderMembers(list) {
-            document.getElementById('membersTable').innerHTML = list.map(m => {
-                const isVarsity = m.email && m.email.toLowerCase().includes('.edu');
-                return `
-                    <tr>
-                        <td>${m.member_id}</td>
-                        <td>${m.full_name}</td>
-                        <td>
-                            ${m.email}
-                            ${isVarsity ? '<span class="badge-varsity">Varsity</span>' : ''}
-                        </td>
-                        <td>${m.phone}</td>
-                        <td>${m.address || '-'}</td>
-                        <td>
-                            <button class="btn-edit" onclick="editMember(${m.member_id})">Edit</button>
-                            <button class="btn-delete" onclick="deleteMember(${m.member_id})">Delete</button>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-        }
+        members.forEach((m, index) => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${index + 1}</strong></td>
+                    <td>${m.student_id || '-'}</td>
+                    <td>${m.full_name}</td>
+                    <td>${m.email}</td>
+                    <td>${m.phone || '-'}</td>
+                    <td>${m.department || '-'}</td>
+                    <td>
+                        <button class="btn-edit" onclick="editMember(${m.member_id})">Edit</button>
+                        <button class="btn-delete" onclick="deleteMember(${m.member_id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
 
-        function filterMembers() {
-            const q = document.getElementById('searchInput').value.toLowerCase();
-            const filtered = allMembers.filter(m =>
-                m.full_name.toLowerCase().includes(q) ||
-                m.email.toLowerCase().includes(q) ||
-                m.phone.toLowerCase().includes(q) ||
-                (m.address && m.address.toLowerCase().includes(q))
-            );
-            renderMembers(filtered);
-        }
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+        const keyword = e.target.value.toLowerCase().trim();
+        const filtered = allMembers.filter(m =>
+            (m.full_name && m.full_name.toLowerCase().includes(keyword)) ||
+            (m.student_id && m.student_id.toLowerCase().includes(keyword)) ||
+            (m.email && m.email.toLowerCase().includes(keyword)) ||
+            (m.department && m.department.toLowerCase().includes(keyword))
+        );
+        renderTable(filtered);
+    });
 
-        document.getElementById('memberForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const id = document.getElementById('memberId').value;
-            const payload = {
-                full_name: document.getElementById('fullName').value.trim(),
-                email: document.getElementById('email').value.trim(),
-                phone: document.getElementById('phone').value.trim(),
-                address: document.getElementById('address').value.trim()
-            };
+    document.getElementById('memberForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('memberId').value;
+        const payload = {
+            student_id: document.getElementById('studentId').value.trim(),
+            full_name: document.getElementById('fullName').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            department: document.getElementById('department').value.trim()
+        };
 
-            const url = id ? `/api/members/${id}` : '/api/members';
-            const method = id ? 'PUT' : 'POST';
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/${id}` : API_URL;
 
+        try {
             const res = await fetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
             const data = await res.json();
-            alert(data.message);
-            if (data.success) {
-                resetForm();
-                loadMembers();
+
+            if (!res.ok || data.success === false) {
+                alert('Error: ' + (data.message || 'Failed to save member'));
+                return;
             }
-        });
 
-        function editMember(id) {
-            const m = allMembers.find(item => item.member_id === id);
-            if (!m) return;
-            document.getElementById('memberId').value = m.member_id;
-            document.getElementById('fullName').value = m.full_name;
-            document.getElementById('email').value = m.email;
-            document.getElementById('phone').value = m.phone;
-            document.getElementById('address').value = m.address || '';
-            document.getElementById('submitBtn').textContent = 'Update Member';
-            document.getElementById('cancelEditBtn').classList.remove('hidden');
-        }
-
-        function resetForm() {
             document.getElementById('memberForm').reset();
             document.getElementById('memberId').value = '';
-            document.getElementById('submitBtn').textContent = 'Add Member';
-            document.getElementById('cancelEditBtn').classList.add('hidden');
+            document.getElementById('submitBtn').innerText = 'Add Member';
+            loadMembers();
+        } catch (err) {
+            alert('Server error while saving member.');
         }
+    });
 
-        async function deleteMember(id) {
-            if (!confirm('আপনি কি এই মেম্বারকে ডিলিট করতে চান?')) return;
-            const res = await fetch(`/api/members/${id}`, { method: 'DELETE' });
+    function editMember(id) {
+        const m = allMembers.find(item => item.member_id === id);
+        if (!m) return;
+        document.getElementById('memberId').value = m.member_id;
+        document.getElementById('studentId').value = m.student_id || '';
+        document.getElementById('fullName').value = m.full_name;
+        document.getElementById('email').value = m.email;
+        document.getElementById('phone').value = m.phone || '';
+        document.getElementById('department').value = m.department || '';
+        document.getElementById('submitBtn').innerText = 'Update Member';
+    }
+
+    async function deleteMember(id) {
+        if (!confirm('Are you sure you want to delete this member?')) return;
+        try {
+            const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
             const data = await res.json();
-            alert(data.message);
-            if (data.success) loadMembers();
+            if (!res.ok || data.success === false) {
+                alert(data.message || 'Error deleting member.');
+                return;
+            }
+            loadMembers();
+        } catch (err) {
+            alert('Error deleting member.');
         }
+    }
 
-        loadMembers();
-    </script>
+    loadMembers();
+</script>
+
 </body>
-
 </html>
+           
