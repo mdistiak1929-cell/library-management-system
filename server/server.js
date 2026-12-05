@@ -25,7 +25,7 @@ app.post('/api/login', async (req, res) => {
         if (rows.length > 0) {
             res.json({ success: true, user: rows[0] });
         } else {
-            res.status(401).json({ success: false, message: 'ইমেইল বা পাসওয়ার্ড ভুল!' });
+            res.status(401).json({ success: false, message: 'ইমেইল বা পাসওয়ার্ড ভুল!' });
         }
     } catch (err) {
         res.status(500).json({ success: false, message: 'DB Error: ' + err.message });
@@ -42,20 +42,20 @@ app.post('/api/register', async (req, res) => {
         return res.status(400).json({ success: false, message: 'সঠিক ইমেইল ঠিকানা দিন!' });
     }
     if (password.length < 4) {
-        return res.status(400).json({ success: false, message: 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!' });
+        return res.status(400).json({ success: false, message: 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!' });
     }
 
     try {
         const [existing] = await db.query('SELECT user_id FROM users WHERE email = ?', [email]);
         if (existing.length > 0) {
-            return res.status(400).json({ success: false, message: 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!' });
+            return res.status(400).json({ success: false, message: 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!' });
         }
         const userRole = role === 'ADMIN' ? 'ADMIN' : 'LIBRARIAN';
         await db.query(
             'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
             [name.trim(), email.trim(), password, userRole]
         );
-        res.json({ success: true, message: 'অ্যাকাউন্ট তৈরি সফল হয়েছে! এখন লগইন করুন।' });
+        res.json({ success: true, message: 'অ্যাকাউন্ট তৈরি সফল হয়েছে! এখন লগইন করুন।' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -77,7 +77,7 @@ app.get('/api/stats', async (req, res) => {
     }
 });
 
-// ৪. সব বইয়ের তালিকা দেখার API
+// ৪. সব বইয়ের তালিকা দেখার API
 app.get('/api/books', async (req, res) => {
     try {
         const [rows] = await db.query(`
@@ -107,7 +107,7 @@ app.post('/api/books', async (req, res) => {
             'INSERT INTO books (isbn, title, author_id, category_id, publication_year) VALUES (?, ?, ?, ?, ?)',
             [isbn.trim(), title.trim(), authorId, categoryId, publication_year]
         );
-        res.json({ success: true, message: 'নতুন বই সফলভাবে যোগ হয়েছে!' });
+        res.json({ success: true, message: 'নতুন বই সফলভাবে যোগ হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -128,7 +128,7 @@ app.put('/api/books/:id', async (req, res) => {
             'UPDATE books SET isbn = ?, title = ?, author_id = ?, category_id = ?, publication_year = ? WHERE book_id = ?',
             [isbn.trim(), title.trim(), authorId, categoryId, publication_year, bookId]
         );
-        res.json({ success: true, message: 'বইয়ের তথ্য আপডেট হয়েছে!' });
+        res.json({ success: true, message: 'বইয়ের তথ্য আপডেট হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -139,25 +139,25 @@ app.delete('/api/books/:id', async (req, res) => {
     const bookId = req.params.id;
     try {
         const [bookCheck] = await db.query('SELECT status FROM books WHERE book_id = ?', [bookId]);
-        if (bookCheck.length === 0) return res.status(404).json({ success: false, message: 'বইটি পাওয়া যায়নি!' });
+        if (bookCheck.length === 0) return res.status(404).json({ success: false, message: 'বইটি পাওয়া যায়নি!' });
         if (bookCheck[0].status !== 'AVAILABLE') {
             return res.status(400).json({ success: false, message: 'ইস্যু করা বই ডিলিট করা যাবে না!' });
         }
         await db.query('DELETE FROM books WHERE book_id = ?', [bookId]);
-        res.json({ success: true, message: 'বইটি ডিলিট করা হয়েছে!' });
+        res.json({ success: true, message: 'বইটি ডিলিট করা হয়েছে!' });
     } catch (err) {
-        res.status(500).json({ success: false, message: 'এই বইয়ের পুরোনো লোন রেকর্ড থাকায় ডিলিট করা যাচ্ছে না।' });
+        res.status(500).json({ success: false, message: 'এই বইয়ের পুরোনো লোন রেকর্ড থাকায় ডিলিট করা যাচ্ছে না।' });
     }
 });
 
-// ৮. সব মেম্বার ও তাদের Active Loans সংখ্যা দেখার API
+// ৮. সব মেম্বার ও তাদের Active Loans সংখ্যা দেখার API (সিরিয়াল ১, ২, ৩ ঠিক রাখার জন্য ASC অর্ডার)
 app.get('/api/members', async (req, res) => {
     try {
         const [rows] = await db.query(`
             SELECT m.*, 
                    (SELECT COUNT(*) FROM loans l WHERE l.member_id = m.member_id AND l.status = 'ACTIVE') AS active_loans
             FROM members m
-            ORDER BY m.member_id DESC
+            ORDER BY m.member_id ASC
         `);
         res.json(rows);
     } catch (err) {
@@ -165,36 +165,49 @@ app.get('/api/members', async (req, res) => {
     }
 });
 
-// ৯. নতুন মেম্বার যোগ করার API
+// ৯. নতুন মেম্বার যোগ করার API (Student ID ও Department সহ)
 app.post('/api/members', async (req, res) => {
-    const { full_name, email, phone } = req.body;
+    const { student_id, full_name, email, phone, department } = req.body;
     if (!isValidEmail(email)) {
         return res.status(400).json({ success: false, message: 'সঠিক ইমেইল ঠিকানা দিন!' });
     }
     try {
         await db.query(
-            'INSERT INTO members (full_name, email, phone) VALUES (?, ?, ?)',
-            [full_name.trim(), email.trim(), phone.trim()]
+            'INSERT INTO members (student_id, full_name, email, phone, department) VALUES (?, ?, ?, ?, ?)',
+            [
+                student_id ? student_id.trim() : null,
+                full_name.trim(),
+                email.trim(),
+                phone.trim(),
+                department ? department.trim() : null
+            ]
         );
-        res.json({ success: true, message: 'নতুন মেম্বার সফলভাবে যোগ হয়েছে!' });
+        res.json({ success: true, message: 'নতুন মেম্বার সফলভাবে যোগ হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// ১০. মেম্বার এডিট (Edit Member) করার API
+// ১০. মেম্বার এডিট (Edit Member) করার API (Student ID ও Department সহ)
 app.put('/api/members/:id', async (req, res) => {
     const memberId = req.params.id;
-    const { full_name, email, phone } = req.body;
+    const { student_id, full_name, email, phone, department } = req.body;
     if (!isValidEmail(email)) {
         return res.status(400).json({ success: false, message: 'সঠিক ইমেইল ঠিকানা দিন!' });
     }
     try {
         await db.query(
-            'UPDATE members SET full_name = ?, email = ?, phone = ? WHERE member_id = ?',
-            [full_name.trim(), email.trim(), phone.trim(), memberId]
+            'UPDATE members SET student_id = ?, full_name = ?, email = ?, phone = ?, department = ? WHERE member_id = ?',
+            [
+                student_id ? student_id.trim() : null,
+                full_name.trim(),
+                email.trim(),
+                phone.trim(),
+                department ? department.trim() : null,
+                memberId
+            ]
         );
-        res.json({ success: true, message: 'মেম্বারের তথ্য আপডেট হয়েছে!' });
+        res.json({ success: true, message: 'মেম্বারের তথ্য আপডেট হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -205,9 +218,9 @@ app.delete('/api/members/:id', async (req, res) => {
     const memberId = req.params.id;
     try {
         await db.query('DELETE FROM members WHERE member_id = ?', [memberId]);
-        res.json({ success: true, message: 'মেম্বার ডিলিট করা হয়েছে!' });
+        res.json({ success: true, message: 'মেম্বার ডিলিট করা হয়েছে!' });
     } catch (err) {
-        res.status(500).json({ success: false, message: 'এই মেম্বারের লোন রেকর্ড থাকায় ডিলিট করা যাচ্ছে না।' });
+        res.status(500).json({ success: false, message: 'এই মেম্বারের লোন রেকর্ড থাকায় ডিলিট করা যাচ্ছে না।' });
     }
 });
 
@@ -245,42 +258,42 @@ app.post('/api/loans', async (req, res) => {
             [book_id, member_id, issued_by, due_date]
         );
         await db.query('UPDATE books SET status = "ISSUED" WHERE book_id = ?', [book_id]);
-        res.json({ success: true, message: 'বইটি সফলভাবে ইস্যু করা হয়েছে!' });
+        res.json({ success: true, message: 'বইটি সফলভাবে ইস্যু করা হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// ১৪. বই ফেরত নেওয়া করার API
+// ১৪. বই ফেরত নেওয়া করার API
 app.put('/api/loans/:id/return', async (req, res) => {
     const loanId = req.params.id;
     try {
         const [loanRows] = await db.query('SELECT book_id, status FROM loans WHERE loan_id = ?', [loanId]);
         if (loanRows.length === 0 || loanRows[0].status !== 'ACTIVE') {
-            return res.status(400).json({ success: false, message: 'এই লোনটি ইতিমধ্যে ফেরত নেওয়া হয়েছে!' });
+            return res.status(400).json({ success: false, message: 'এই লোনটি ইতিমধ্যে ফেরত নেওয়া হয়েছে!' });
         }
         const bookId = loanRows[0].book_id;
         await db.query('UPDATE loans SET return_date = CURDATE(), status = "RETURNED" WHERE loan_id = ?', [loanId]);
         await db.query('UPDATE books SET status = "AVAILABLE" WHERE book_id = ?', [bookId]);
-        res.json({ success: true, message: 'বইটি সফলভাবে ফেরত নেওয়া হয়েছে!' });
+        res.json({ success: true, message: 'বইটি সফলভাবে ফেরত নেওয়া হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
 // ১৫. নির্দিষ্ট একটি লোন রেকর্ড ডিলিট করার API
 app.delete('/api/loans/:id', async (req, res) => {
     const loanId = req.params.id;
     try {
         const [loanRows] = await db.query('SELECT book_id, status FROM loans WHERE loan_id = ?', [loanId]);
         if (loanRows.length === 0) {
-            return res.status(404).json({ success: false, message: 'রেকর্ডটি পাওয়া যায়নি!' });
+            return res.status(404).json({ success: false, message: 'রেকর্ডটি পাওয়া যায়নি!' });
         }
-        // বইটি যদি ACTIVE/ISSUED অবস্থায় থাকে, তবে ডিলিট করার আগে AVAILABLE করে দেওয়া হচ্ছে
         if (loanRows[0].status === 'ACTIVE') {
             await db.query('UPDATE books SET status = "AVAILABLE" WHERE book_id = ?', [loanRows[0].book_id]);
         }
         await db.query('DELETE FROM loans WHERE loan_id = ?', [loanId]);
-        res.json({ success: true, message: 'লোন রেকর্ডটি ডিলিট করা হয়েছে!' });
+        res.json({ success: true, message: 'লোন রেকর্ডটি ডিলিট করা হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -291,11 +304,12 @@ app.delete('/api/loans', async (req, res) => {
     try {
         await db.query('UPDATE books SET status = "AVAILABLE" WHERE status = "ISSUED"');
         await db.query('DELETE FROM loans');
-        res.json({ success: true, message: 'সব লোন রেকর্ড সফলভাবে ডিলিট করা হয়েছে!' });
+        res.json({ success: true, message: 'সব লোন রেকর্ড সফলভাবে ডিলিট করা হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
 // ১৭. Continue with Google / Varsity Gmail Quick Auth API
 app.post('/api/google-auth', async (req, res) => {
     const { full_name, email } = req.body;
@@ -310,7 +324,7 @@ app.post('/api/google-auth', async (req, res) => {
         if (existing.length > 0) {
             return res.json({
                 success: true,
-                message: 'Google অ্যাকাউন্টের মাধ্যমে লগইন সফল হয়েছে!',
+                message: 'Google অ্যাকাউন্টের মাধ্যমে লগইন সফল হয়েছে!',
                 user: existing[0]
             });
         }
@@ -322,13 +336,14 @@ app.post('/api/google-auth', async (req, res) => {
         );
         res.json({
             success: true,
-            message: 'Google অ্যাকাউন্ট দিয়ে নতুন অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!',
+            message: 'Google অ্যাকাউন্ট দিয়ে নতুন অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!',
             user: { user_id: result.insertId, full_name: nameToUse, email, role: 'LIBRARIAN' }
         });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
