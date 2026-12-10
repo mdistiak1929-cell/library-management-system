@@ -1,4 +1,4 @@
-<!-- Module: Authentication & Access Control | Developed by: Nusrat Jahan (ID:2241081278) -->
+// Module: Authentication & Access Control | Developed by: Nusrat Jahan (ID:2241081278) 
 // ১. Password Show / Hide টগল হেল্পার
 function setupPasswordToggle(toggleId, inputId) {
   const toggleBtn = document.getElementById(toggleId);
