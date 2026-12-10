@@ -1,51 +1,62 @@
-<!-- Module: Authentication & Access Control | Developed by: Nusrat Jahan (ID:2241081278 -->
+<!-- Module: Authentication & Access Control | Developed by: Nusrat Jahan (ID:2241081278) -->
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Library System Login</title>
     <style>
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        .card {
-            background: white;
-            padding: 36px 32px;
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+        }
+
+        .login-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 400px;
+            padding: 40px 32px;
             border-radius: 16px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-            width: 100%;
-            max-width: 380px;
             text-align: center;
         }
 
-        .logo {
-            font-size: 36px;
-            margin-bottom: 8px;
+        .logo-box {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
         }
 
         h2 {
             margin: 0 0 6px;
-            color: #0f172a;
+            color: #1e293b;
             font-size: 24px;
         }
 
         .subtitle {
+            margin: 0 0 28px;
             color: #64748b;
-            font-size: 13px;
-            margin-bottom: 22px;
+            font-size: 14px;
         }
 
         .form-group {
             text-align: left;
-            margin-bottom: 14px;
+            margin-bottom: 18px;
+            position: relative;
         }
 
         label {
@@ -58,417 +69,178 @@
 
         input {
             width: 100%;
-            padding: 11px 12px;
+            padding: 12px 54px 12px 14px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
-            box-sizing: border-box;
             font-size: 14px;
-            background: #f8fafc;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="email"] {
+            padding-right: 14px;
         }
 
         input:focus {
-            outline: none;
             border-color: #2563eb;
-            background: #fff;
-        }
-
-        .pass-wrap {
-            position: relative;
         }
 
         .toggle-pass {
             position: absolute;
-            right: 12px;
-            top: 50%;
-            transform: translateY(-50%);
+            right: 14px;
+            top: 35px;
+            font-size: 13px;
             color: #2563eb;
-            font-size: 12px;
-            font-weight: 600;
             cursor: pointer;
-            background: none;
-            border: none;
-            padding: 0;
+            user-select: none;
+            font-weight: 500;
         }
 
         .btn-primary {
             width: 100%;
             padding: 12px;
-            background: #1d4ed8;
-            color: white;
+            background: #2563eb;
+            color: #fff;
             border: none;
             border-radius: 8px;
             font-size: 15px;
             font-weight: 600;
             cursor: pointer;
             margin-top: 6px;
+            transition: background 0.2s;
         }
 
         .btn-primary:hover {
-            background: #1e40af;
+            background: #1d4ed8;
         }
 
-        .divider {
-            display: flex;
-            align-items: center;
-            text-align: center;
-            color: #94a3b8;
-            font-size: 12px;
-            margin: 16px 0;
-        }
-
-        .divider::before,
-        .divider::after {
-            content: '';
-            flex: 1;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .divider:not(:empty)::before {
-            margin-right: 10px;
-        }
-
-        .divider:not(:empty)::after {
-            margin-left: 10px;
-        }
-
-        .btn-google {
-            width: 100%;
-            padding: 11px 12px;
-            background: #ffffff;
-            color: #1e293b;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            transition: background 0.15s;
-        }
-
-        .btn-google:hover {
-            background: #f8fafc;
-            border-color: #94a3b8;
-        }
-
-        .switch-text {
+        .forgot-link {
+            display: inline-block;
             margin-top: 18px;
-            font-size: 13px;
-            color: #475569;
-        }
-
-        .switch-text a {
+            font-size: 14px;
             color: #2563eb;
-            font-weight: 600;
             text-decoration: none;
-            cursor: pointer;
+            font-weight: 500;
         }
 
-        .hidden {
-            display: none !important;
+        .forgot-link:hover {
+            text-decoration: underline;
         }
 
-        /* Clean Google Account Picker Modal */
+        /* Forgot Password Modal */
         .modal-overlay {
+            display: none;
             position: fixed;
             inset: 0;
             background: rgba(15, 23, 42, 0.55);
-            display: flex;
-            justify-content: center;
             align-items: center;
-            z-index: 999;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
         }
 
-        .google-modal {
-            background: #fff;
-            width: 92%;
-            max-width: 350px;
+        .modal-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 390px;
+            padding: 28px 24px;
             border-radius: 14px;
-            padding: 24px 22px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.2);
             text-align: left;
         }
 
-        .g-header {
-            text-align: center;
-            margin-bottom: 18px;
+        .modal-box h3 {
+            margin: 0 0 20px;
+            color: #1e293b;
+            font-size: 20px;
         }
 
-        .g-header h3 {
-            margin: 8px 0 4px;
-            font-size: 19px;
-            color: #0f172a;
-        }
-
-        .g-header p {
-            margin: 0;
-            font-size: 13px;
-            color: #64748b;
-        }
-
-        .account-item {
+        .modal-actions {
             display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 11px 12px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            margin-bottom: 10px;
-            cursor: pointer;
-            transition: background 0.15s, border-color 0.15s;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 22px;
         }
 
-        .account-item:hover {
+        .btn-cancel {
+            padding: 10px 16px;
+            border: 1px solid #cbd5e1;
             background: #f8fafc;
-            border-color: #2563eb;
-        }
-
-        .avatar {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            background: #2563eb;
-            color: white;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 15px;
-            flex-shrink: 0;
-        }
-
-        .avatar.varsity {
-            background: #059669;
-        }
-
-        .acc-name {
-            font-size: 14px;
-            font-weight: 600;
-            color: #0f172a;
-        }
-
-        .acc-email {
-            font-size: 12px;
-            color: #64748b;
-        }
-
-        .btn-close-modal {
-            width: 100%;
-            margin-top: 6px;
-            padding: 9px;
-            background: #f1f5f9;
-            color: #475569;
-            border: none;
+            color: #334155;
             border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
             cursor: pointer;
+            font-weight: 500;
         }
 
-        .btn-close-modal:hover {
-            background: #e2e8f0;
+        .btn-reset {
+            padding: 10px 18px;
+            border: none;
+            background: #2563eb;
+            color: #ffffff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
         }
     </style>
 </head>
 
 <body>
-    <div class="card">
-        <div class="logo">📚</div>
-        <h2 id="formTitle">Library System Login</h2>
-        <p class="subtitle" id="formSubtitle">Welcome back! Please enter your details.</p>
 
-        <!-- Login Form -->
+    <div class="login-card">
+        <div class="logo-box">📚</div>
+        <h2>Library System Login</h2>
+        <p class="subtitle">Welcome back! Please enter admin details.</p>
+
         <form id="loginForm">
             <div class="form-group">
-                <label>Email Address</label>
-                <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="Enter your email" required />
             </div>
+
             <div class="form-group">
-                <label>Password</label>
-                <div class="pass-wrap">
-                    <input type="password" id="loginPassword" placeholder="Enter your password" required>
-                    <button type="button" class="toggle-pass"
-                        onclick="togglePassword('loginPassword', this)">Show</button>
-                </div>
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required />
+                <span class="toggle-pass" id="togglePassword">Show</span>
             </div>
+
             <button type="submit" class="btn-primary">Login</button>
         </form>
 
-        <!-- Register Form -->
-        <form id="registerForm" class="hidden">
-            <div class="form-group">
-                <label>Full Name</label>
-                <input type="text" id="regName" placeholder="Enter your full name" required>
-            </div>
-            <div class="form-group">
-                <label>Email Address</label>
-                <input type="email" id="regEmail" placeholder="Enter your email" required>
-            </div>
-            <div class="form-group">
-                <label>Password</label>
-                <div class="pass-wrap">
-                    <input type="password" id="regPassword" placeholder="Create a password" minlength="4" required>
-                    <button type="button" class="toggle-pass"
-                        onclick="togglePassword('regPassword', this)">Show</button>
+        <a href="#" class="forgot-link" id="forgotPassLink">Forgot Password?</a>
+    </div>
+
+    <!-- Master Recovery PIN দিয়ে Password Reset করার Modal -->
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal-box">
+            <h3>Reset Admin Password</h3>
+
+            <form id="resetPasswordForm">
+                <div class="form-group">
+                    <label for="resetEmail">Admin Email</label>
+                    <input type="email" id="resetEmail" placeholder="Enter admin email" required />
                 </div>
-            </div>
-            <button type="submit" class="btn-primary">Create Account</button>
-        </form>
 
-        <div class="divider">OR</div>
+                <div class="form-group">
+                    <label for="recoveryPin">Master Recovery PIN</label>
+                    <input type="password" id="recoveryPin" placeholder="Enter Master PIN" required />
+                    <span class="toggle-pass" id="togglePin">Show</span>
+                </div>
 
-        <!-- Clean Continue with Google Button -->
-        <button type="button" class="btn-google" onclick="openGoogleModal()">
-            <svg width="18" height="18" viewBox="0 0 48 48">
-                <path fill="#EA4335"
-                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                <path fill="#4285F4"
-                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                <path fill="#FBBC05"
-                    d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                <path fill="#34A853"
-                    d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-            </svg>
-            Continue with Google
-        </button>
+                <div class="form-group">
+                    <label for="newPassword">Create New Password</label>
+                    <input type="password" id="newPassword" placeholder="Enter new password" required />
+                    <span class="toggle-pass" id="toggleNewPassword">Show</span>
+                </div>
 
-        <div class="switch-text" id="switchToReg">
-            Don't have an account? <a onclick="switchForm('register')">Create a New Account</a>
-        </div>
-        <div class="switch-text hidden" id="switchToLogin">
-            Already have an account? <a onclick="switchForm('login')">Login here</a>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="closeResetModal">Cancel</button>
+                    <button type="submit" class="btn-reset">Update Password</button>
+                </div>
+            </form>
         </div>
     </div>
 
-    <!-- Clean Google Account Chooser Modal -->
-    <div id="googleModal" class="modal-overlay hidden" onclick="if(event.target===this) closeGoogleModal()">
-        <div class="google-modal">
-            <div class="g-header">
-                <svg width="26" height="26" viewBox="0 0 48 48">
-                    <path fill="#EA4335"
-                        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                    <path fill="#4285F4"
-                        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                    <path fill="#FBBC05"
-                        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                    <path fill="#34A853"
-                        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                </svg>
-                <h3>Choose an account</h3>
-                <p>to continue to Library Management System</p>
-            </div>
-
-            <div id="savedGoogleAccounts"></div>
-
-            <button type="button" class="btn-close-modal" onclick="closeGoogleModal()">Cancel</button>
-        </div>
-    </div>
-
-    <script>
-        function togglePassword(inputId, btn) {
-            const inp = document.getElementById(inputId);
-            if (inp.type === 'password') {
-                inp.type = 'text';
-                btn.textContent = 'Hide';
-            } else {
-                inp.type = 'password';
-                btn.textContent = 'Show';
-            }
-        }
-
-        function switchForm(mode) {
-            if (mode === 'register') {
-                document.getElementById('loginForm').classList.add('hidden');
-                document.getElementById('registerForm').classList.remove('hidden');
-                document.getElementById('switchToReg').classList.add('hidden');
-                document.getElementById('switchToLogin').classList.remove('hidden');
-                document.getElementById('formTitle').textContent = 'Create New Account';
-                document.getElementById('formSubtitle').textContent = 'Please fill in your details to register.';
-            } else {
-                document.getElementById('registerForm').classList.add('hidden');
-                document.getElementById('loginForm').classList.remove('hidden');
-                document.getElementById('switchToLogin').classList.add('hidden');
-                document.getElementById('switchToReg').classList.remove('hidden');
-                document.getElementById('formTitle').textContent = 'Library System Login';
-                document.getElementById('formSubtitle').textContent = 'Welcome back! Please enter your details.';
-            }
-        }
-
-        // Normal Login
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value;
-            const res = await fetch('/api/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email, password })
-            });
-            const data = await res.json();
-            if (data.success) {
-                localStorage.setItem('user', JSON.stringify(data.user));
-                window.location.href = 'dashboard.html';
-            } else {
-                alert(data.message);
-            }
-        });
-
-        // Normal Register
-        document.getElementById('registerForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const full_name = document.getElementById('regName').value.trim();
-            const email = document.getElementById('regEmail').value.trim();
-            const password = document.getElementById('regPassword').value;
-            const res = await fetch('/api/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ full_name, email, password })
-            });
-            const data = await res.json();
-            alert(data.message);
-            if (data.success) switchForm('login');
-        });
-
-        // Clean Account List (এখানে আপনার ব্যক্তিগত ও ভার্সিটি Gmail অ্যাকাউন্টগুলো থাকবে)
-        function openGoogleModal() {
-            const accounts = [
-                { full_name: 'Md. Istiak Zaman', email: 'istiak.m@uttarauniversity.edu.bd' },
-                { full_name: 'Md. Istiak Zaman', email: 'mdistiak1929@gmail.com' }
-            ];
-            const container = document.getElementById('savedGoogleAccounts');
-            container.innerHTML = accounts.map(acc => `
-                <div class="account-item" onclick="loginWithGoogle('${acc.full_name}', '${acc.email}')">
-                    <div class="avatar ${acc.email.includes('.edu') ? 'varsity' : ''}">${acc.full_name.charAt(0).toUpperCase()}</div>
-                    <div>
-                        <div class="acc-name">${acc.full_name}</div>
-                        <div class="acc-email">${acc.email}</div>
-                    </div>
-                </div>
-            `).join('');
-            document.getElementById('googleModal').classList.remove('hidden');
-        }
-
-        function closeGoogleModal() {
-            document.getElementById('googleModal').classList.add('hidden');
-        }
-
-        async function loginWithGoogle(full_name, email) {
-            const res = await fetch('/api/google-auth', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ full_name, email })
-            });
-            const data = await res.json();
-            if (data.success) {
-                localStorage.setItem('user', JSON.stringify(data.user));
-                window.location.href = 'dashboard.html';
-            } else {
-                alert(data.message);
-            }
-        }
-    </script>
+    <script src="js/auth.js"></script>
 </body>
 
 </html>
