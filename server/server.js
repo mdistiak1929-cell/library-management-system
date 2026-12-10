@@ -14,7 +14,7 @@ function isValidEmail(email) {
     return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
 }
 
-// ১. লগইন API
+// ১. অ্যাডমিন লগইন API
 app.post('/api/login', async (req, res) => {
     const { email, password } = req.body;
     try {
@@ -32,32 +32,28 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// ২. নতুন অ্যাকাউন্ট তৈরি (Sign Up) API
-app.post('/api/register', async (req, res) => {
-    const { name, email, password, role } = req.body;
-    if (!name || !email || !password) {
-        return res.status(400).json({ success: false, message: 'সবগুলো ঘর পূরণ করুন!' });
+// ২. Master Recovery PIN দিয়ে পাসওয়ার্ড রিসেট API
+app.post('/api/reset-password', async (req, res) => {
+    const { email, recoveryPin, newPassword } = req.body;
+    const validPin = process.env.MASTER_RECOVERY_PIN || '789456';
+
+    if (!recoveryPin || recoveryPin !== validPin) {
+        return res.status(401).json({ success: false, message: 'ভুল Master Recovery PIN দেওয়া হয়েছে!' });
     }
-    if (!isValidEmail(email)) {
-        return res.status(400).json({ success: false, message: 'সঠিক ইমেইল ঠিকানা দিন!' });
-    }
-    if (password.length < 4) {
-        return res.status(400).json({ success: false, message: 'পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!' });
+    if (!newPassword || newPassword.length < 4) {
+        return res.status(400).json({ success: false, message: 'নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!' });
     }
 
     try {
-        const [existing] = await db.query('SELECT user_id FROM users WHERE email = ?', [email]);
-        if (existing.length > 0) {
-            return res.status(400).json({ success: false, message: 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!' });
+        const [rows] = await db.query('SELECT user_id FROM users WHERE email = ? AND status = "ACTIVE"', [email]);
+        if (rows.length === 0) {
+            return res.status(404).json({ success: false, message: 'এই ইমেইলে কোনো অ্যাডমিন অ্যাকাউন্ট পাওয়া যায়নি!' });
         }
-        const userRole = role === 'ADMIN' ? 'ADMIN' : 'LIBRARIAN';
-        await db.query(
-            'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
-            [name.trim(), email.trim(), password, userRole]
-        );
-        res.json({ success: true, message: 'অ্যাকাউন্ট তৈরি সফল হয়েছে! এখন লগইন করুন।' });
+
+        await db.query('UPDATE users SET password_hash = ? WHERE email = ?', [newPassword, email]);
+        res.json({ success: true, message: 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে! এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।' });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        res.status(500).json({ success: false, message: 'DB Error: ' + err.message });
     }
 });
 
@@ -150,7 +146,7 @@ app.delete('/api/books/:id', async (req, res) => {
     }
 });
 
-// ৮. সব মেম্বার ও তাদের Active Loans সংখ্যা দেখার API (সিরিয়াল ১, ২, ৩ ঠিক রাখার জন্য ASC অর্ডার)
+// ৮. সব মেম্বার ও তাদের Active Loans সংখ্যা দেখার API
 app.get('/api/members', async (req, res) => {
     try {
         const [rows] = await db.query(`
@@ -165,7 +161,7 @@ app.get('/api/members', async (req, res) => {
     }
 });
 
-// ৯. নতুন মেম্বার যোগ করার API (Student ID ও Department সহ)
+// ৯. নতুন মেম্বার যোগ করার API
 app.post('/api/members', async (req, res) => {
     const { student_id, full_name, email, phone, department } = req.body;
     if (!isValidEmail(email)) {
@@ -188,7 +184,7 @@ app.post('/api/members', async (req, res) => {
     }
 });
 
-// ১০. মেম্বার এডিট (Edit Member) করার API (Student ID ও Department সহ)
+// ১০. মেম্বার এডিট (Edit Member) করার API
 app.put('/api/members/:id', async (req, res) => {
     const memberId = req.params.id;
     const { student_id, full_name, email, phone, department } = req.body;
@@ -305,40 +301,6 @@ app.delete('/api/loans', async (req, res) => {
         await db.query('UPDATE books SET status = "AVAILABLE" WHERE status = "ISSUED"');
         await db.query('DELETE FROM loans');
         res.json({ success: true, message: 'সব লোন রেকর্ড সফলভাবে ডিলিট করা হয়েছে!' });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ১৭. Continue with Google / Varsity Gmail Quick Auth API
-app.post('/api/google-auth', async (req, res) => {
-    const { full_name, email } = req.body;
-    if (!email || !isValidEmail(email)) {
-        return res.status(400).json({ success: false, message: 'সঠিক Google বা Varsity ইমেইল দিন!' });
-    }
-    try {
-        const [existing] = await db.query(
-            'SELECT user_id, full_name, email, role FROM users WHERE email = ?',
-            [email]
-        );
-        if (existing.length > 0) {
-            return res.json({
-                success: true,
-                message: 'Google অ্যাকাউন্টের মাধ্যমে লগইন সফল হয়েছে!',
-                user: existing[0]
-            });
-        }
-
-        const nameToUse = full_name && full_name.trim() !== '' ? full_name.trim() : email.split('@')[0];
-        const [result] = await db.query(
-            'INSERT INTO users (full_name, email, password, role) VALUES (?, ?, ?, ?)',
-            [nameToUse, email, 'GOOGLE_OAUTH_USER', 'LIBRARIAN']
-        );
-        res.json({
-            success: true,
-            message: 'Google অ্যাকাউন্ট দিয়ে নতুন অ্যাকাউন্ট তৈরি ও লগইন সফল হয়েছে!',
-            user: { user_id: result.insertId, full_name: nameToUse, email, role: 'LIBRARIAN' }
-        });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
