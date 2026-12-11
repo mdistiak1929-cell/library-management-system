@@ -152,7 +152,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>ID</th>
+                    <th>SL</th>
                     <th>ISBN</th>
                     <th>Title</th>
                     <th>Author</th>
@@ -180,12 +180,12 @@
 
         function renderBooks(books) {
             const tbody = document.getElementById('booksTable');
-            tbody.innerHTML = books.map(b => {
+            tbody.innerHTML = books.map((b, index) => {
                 const qty = b.quantity !== undefined ? b.quantity : 0;
                 const isAvailable = qty > 0;
                 return `
                 <tr>
-                    <td>${b.book_id}</td>
+                    <td>${index + 1}</td>
                     <td>${b.isbn}</td>
                     <td>${b.title}</td>
                     <td>${b.author}</td>
