@@ -14,7 +14,7 @@
         }
 
         .container {
-            max-width: 1050px;
+            max-width: 1100px;
             margin: 0 auto;
             background: white;
             padding: 30px;
@@ -58,7 +58,7 @@
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             flex: 1;
-            min-width: 140px;
+            min-width: 120px;
         }
 
         .search-box input {
@@ -129,7 +129,7 @@
             </div>
         </div>
 
-        <!-- বই যোগ বা এডিট করার ফর্ম -->
+        <!-- বই যোগ বা এডিট করার ফর্ম (Quantity সহ) -->
         <form id="bookForm">
             <input type="hidden" id="editBookId">
             <input type="text" id="isbn" placeholder="ISBN (e.g. 978-0132350884)" required>
@@ -137,6 +137,7 @@
             <input type="text" id="author" placeholder="Author Name" required>
             <input type="text" id="category" placeholder="Category" required>
             <input type="number" id="year" placeholder="Year" required>
+            <input type="number" id="quantity" placeholder="Quantity (Copies)" min="0" value="1" required style="max-width: 145px;">
             <button type="submit" id="submitBtn">Add Book</button>
             <button type="button" id="cancelBtn" class="btn-cancel" style="display:none;"
                 onclick="resetForm()">Cancel</button>
@@ -157,6 +158,7 @@
                     <th>Author</th>
                     <th>Category</th>
                     <th>Year</th>
+                    <th>Quantity</th>
                     <th>Status</th>
                     <th>Actions</th>
                 </tr>
@@ -178,7 +180,10 @@
 
         function renderBooks(books) {
             const tbody = document.getElementById('booksTable');
-            tbody.innerHTML = books.map(b => `
+            tbody.innerHTML = books.map(b => {
+                const qty = b.quantity !== undefined ? b.quantity : 0;
+                const isAvailable = qty > 0;
+                return `
                 <tr>
                     <td>${b.book_id}</td>
                     <td>${b.isbn}</td>
@@ -186,13 +191,15 @@
                     <td>${b.author}</td>
                     <td>${b.category}</td>
                     <td>${b.publication_year}</td>
-                    <td><b style="color:${b.status === 'AVAILABLE' ? '#16a34a' : '#d97706'}">${b.status}</b></td>
+                    <td><b>${qty}</b> copies</td>
+                    <td><b style="color:${isAvailable ? '#16a34a' : '#dc2626'}">${isAvailable ? 'AVAILABLE' : 'OUT OF STOCK'}</b></td>
                     <td>
                         <button class="btn-edit" onclick='startEdit(${JSON.stringify(b)})'>Edit</button>
-                        ${(user.role === 'ADMIN' && b.status === 'AVAILABLE') ? `<button class="btn-delete" onclick="deleteBook(${b.book_id})">Delete</button>` : ''}
+                        ${(user.role === 'ADMIN') ? `<button class="btn-delete" onclick="deleteBook(${b.book_id})">Delete</button>` : ''}
                     </td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
         }
 
         function filterBooks() {
@@ -211,6 +218,7 @@
             document.getElementById('author').value = book.author;
             document.getElementById('category').value = book.category;
             document.getElementById('year').value = book.publication_year;
+            document.getElementById('quantity').value = book.quantity !== undefined ? book.quantity : 1;
             document.getElementById('submitBtn').innerText = 'Update Book';
             document.getElementById('cancelBtn').style.display = 'inline-block';
         }
@@ -218,6 +226,7 @@
         function resetForm() {
             document.getElementById('bookForm').reset();
             document.getElementById('editBookId').value = '';
+            document.getElementById('quantity').value = 1;
             document.getElementById('submitBtn').innerText = 'Add Book';
             document.getElementById('cancelBtn').style.display = 'none';
         }
@@ -238,7 +247,8 @@
                 title: document.getElementById('title').value,
                 author: document.getElementById('author').value,
                 category: document.getElementById('category').value,
-                publication_year: document.getElementById('year').value
+                publication_year: document.getElementById('year').value,
+                quantity: document.getElementById('quantity').value
             };
 
             const url = editId ? `/api/books/${editId}` : '/api/books';
