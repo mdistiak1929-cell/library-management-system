@@ -176,7 +176,7 @@
             <button type="submit">Issue Book</button>
         </form>
 
-        <!-- মেম্বারের নাম বা ফোন নম্বর দিয়ে সার্চ বক্স -->
+        <!-- মেম্বারের নাম বা ফোন নম্বর দিয়ে সার্চ বক্স -->
         <div class="search-box">
             <input type="text" id="loanSearchInput" placeholder="Search by Member Name or Phone Number..."
                 onkeyup="renderLoans()">
@@ -196,7 +196,7 @@
         <table>
             <thead>
                 <tr>
-                    <th>ID</th>
+                    <th>SL</th>
                     <th>Book Title</th>
                     <th>Member (Phone)</th>
                     <th>Issued By</th>
@@ -285,9 +285,9 @@
                 filtered = filtered.filter(l => l.isMatch);
             }
 
-            document.getElementById('loansTable').innerHTML = filtered.map(l => `
+            document.getElementById('loansTable').innerHTML = filtered.map((l, index) => `
                 <tr>
-                    <td>${l.loan_id}</td>
+                    <td>${index + 1}</td>
                     <td>${l.book_title}</td>
                     <td><b>${l.member_name}</b><br><small style="color:#64748b;">${l.member_phone || ''}</small></td>
                     <td>${l.issued_by_name}</td>
