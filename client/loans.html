@@ -40,7 +40,8 @@
             font-weight: bold;
         }
 
-        form {
+        form,
+        .search-box {
             background: #f8fafc;
             padding: 15px;
             border-radius: 8px;
@@ -50,6 +51,15 @@
             flex-wrap: wrap;
             align-items: center;
             margin-bottom: 15px;
+        }
+
+        .search-box input {
+            width: 100%;
+            max-width: 400px;
+            border: 2px solid #d97706;
+            padding: 9px 12px;
+            border-radius: 6px;
+            font-size: 14px;
         }
 
         select,
@@ -166,6 +176,12 @@
             <button type="submit">Issue Book</button>
         </form>
 
+        <!-- মেম্বারের নাম বা ফোন নম্বর দিয়ে সার্চ বক্স -->
+        <div class="search-box">
+            <input type="text" id="loanSearchInput" placeholder="Search by Member Name or Phone Number..."
+                onkeyup="renderLoans()">
+        </div>
+
         <!-- ফিল্টার ও Clear All বাটন -->
         <div class="filter-bar">
             <div class="filter-group">
@@ -182,7 +198,7 @@
                 <tr>
                     <th>ID</th>
                     <th>Book Title</th>
-                    <th>Member</th>
+                    <th>Member (Phone)</th>
                     <th>Issued By</th>
                     <th>Issue Date</th>
                     <th>Due Date</th>
@@ -209,9 +225,9 @@
         async function loadAvailableBooks() {
             const res = await fetch('/api/books');
             const books = await res.json();
-            const available = books.filter(b => b.status === 'AVAILABLE');
+            const available = books.filter(b => (b.quantity !== undefined ? b.quantity > 0 : b.status === 'AVAILABLE'));
             document.getElementById('bookSelect').innerHTML = '<option value="">-- Select Available Book --</option>' +
-                available.map(b => `<option value="${b.book_id}">${b.title} (${b.isbn})</option>`).join('');
+                available.map(b => `<option value="${b.book_id}">${b.title} (${b.isbn}) — ${b.quantity} copies left</option>`).join('');
         }
 
         async function loadMembersDropdown() {
@@ -237,6 +253,7 @@
         function renderLoans() {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
+            const searchQuery = document.getElementById('loanSearchInput').value.trim().toLowerCase();
 
             const processed = allLoans.map(l => {
                 const issueDate = l.issue_date ? l.issue_date.split('T')[0] : '';
@@ -250,21 +267,29 @@
                 const fine = diffDays > 0 ? diffDays * 10 : 0;
                 const isOverdue = isActive && diffDays > 0;
 
-                return { ...l, issueDate, dueDateStr, returnDate, isActive, fine, isOverdue };
+                const memberName = (l.member_name || '').toLowerCase();
+                const memberPhone = (l.member_phone || '').toLowerCase();
+                const isMatch = searchQuery && (memberName.includes(searchQuery) || memberPhone.includes(searchQuery));
+
+                return { ...l, issueDate, dueDateStr, returnDate, isActive, fine, isOverdue, isMatch };
             });
 
-            const filtered = processed.filter(l => {
+            let filtered = processed.filter(l => {
                 if (currentFilter === 'ACTIVE') return l.isActive;
                 if (currentFilter === 'OVERDUE') return l.isOverdue;
                 if (currentFilter === 'RETURNED') return !l.isActive;
                 return true;
             });
 
+            if (searchQuery) {
+                filtered = filtered.filter(l => l.isMatch);
+            }
+
             document.getElementById('loansTable').innerHTML = filtered.map(l => `
                 <tr>
                     <td>${l.loan_id}</td>
                     <td>${l.book_title}</td>
-                    <td>${l.member_name}</td>
+                    <td><b>${l.member_name}</b><br><small style="color:#64748b;">${l.member_phone || ''}</small></td>
                     <td>${l.issued_by_name}</td>
                     <td>${l.issueDate}</td>
                     <td>${l.dueDateStr}</td>
@@ -303,7 +328,7 @@
         });
 
         async function returnBook(loanId) {
-            if (!confirm('বইটি কি ফেরত নেওয়া নিশ্চিত করবেন?')) return;
+            if (!confirm('বইটি কি ফেরত নেওয়া নিশ্চিত করবেন?')) return;
             const res = await fetch(`/api/loans/${loanId}/return`, { method: 'PUT' });
             const data = await res.json();
             alert(data.message);
