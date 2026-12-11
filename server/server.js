@@ -73,11 +73,12 @@ app.get('/api/stats', async (req, res) => {
     }
 });
 
-// ৪. সব বইয়ের তালিকা দেখার API
+// ৪. সব বইয়ের তালিকা দেখার API (quantity সহ)
 app.get('/api/books', async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT b.book_id, b.isbn, b.title, a.full_name AS author, c.category_name AS category, b.publication_year, b.status
+            SELECT b.book_id, b.isbn, b.title, a.full_name AS author, c.category_name AS category, 
+                   b.publication_year, b.quantity, b.status
             FROM books b
             JOIN authors a ON b.author_id = a.author_id
             JOIN categories c ON b.category_id = c.category_id
@@ -89,9 +90,12 @@ app.get('/api/books', async (req, res) => {
     }
 });
 
-// ৫. নতুন বই যোগ করার API
+// ৫. নতুন বই যোগ করার API (quantity সহ)
 app.post('/api/books', async (req, res) => {
-    const { isbn, title, author, category, publication_year } = req.body;
+    const { isbn, title, author, category, publication_year, quantity } = req.body;
+    const qty = parseInt(quantity) > 0 ? parseInt(quantity) : 1;
+    const bookStatus = qty > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK';
+
     try {
         let [authorRows] = await db.query('SELECT author_id FROM authors WHERE full_name = ?', [author.trim()]);
         let authorId = authorRows.length ? authorRows[0].author_id : (await db.query('INSERT INTO authors (full_name) VALUES (?)', [author.trim()]))[0].insertId;
@@ -100,8 +104,8 @@ app.post('/api/books', async (req, res) => {
         let categoryId = catRows.length ? catRows[0].category_id : (await db.query('INSERT INTO categories (category_name) VALUES (?)', [category.trim()]))[0].insertId;
 
         await db.query(
-            'INSERT INTO books (isbn, title, author_id, category_id, publication_year) VALUES (?, ?, ?, ?, ?)',
-            [isbn.trim(), title.trim(), authorId, categoryId, publication_year]
+            'INSERT INTO books (isbn, title, author_id, category_id, publication_year, quantity, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [isbn.trim(), title.trim(), authorId, categoryId, publication_year, qty, bookStatus]
         );
         res.json({ success: true, message: 'নতুন বই সফলভাবে যোগ হয়েছে!' });
     } catch (err) {
@@ -109,10 +113,13 @@ app.post('/api/books', async (req, res) => {
     }
 });
 
-// ৬. বই এডিট (Edit Book) করার API
+// ৬. বই এডিট (Edit Book & Update Quantity) করার API
 app.put('/api/books/:id', async (req, res) => {
     const bookId = req.params.id;
-    const { isbn, title, author, category, publication_year } = req.body;
+    const { isbn, title, author, category, publication_year, quantity } = req.body;
+    const qty = parseInt(quantity) >= 0 ? parseInt(quantity) : 0;
+    const bookStatus = qty > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK';
+
     try {
         let [authorRows] = await db.query('SELECT author_id FROM authors WHERE full_name = ?', [author.trim()]);
         let authorId = authorRows.length ? authorRows[0].author_id : (await db.query('INSERT INTO authors (full_name) VALUES (?)', [author.trim()]))[0].insertId;
@@ -121,10 +128,10 @@ app.put('/api/books/:id', async (req, res) => {
         let categoryId = catRows.length ? catRows[0].category_id : (await db.query('INSERT INTO categories (category_name) VALUES (?)', [category.trim()]))[0].insertId;
 
         await db.query(
-            'UPDATE books SET isbn = ?, title = ?, author_id = ?, category_id = ?, publication_year = ? WHERE book_id = ?',
-            [isbn.trim(), title.trim(), authorId, categoryId, publication_year, bookId]
+            'UPDATE books SET isbn = ?, title = ?, author_id = ?, category_id = ?, publication_year = ?, quantity = ?, status = ? WHERE book_id = ?',
+            [isbn.trim(), title.trim(), authorId, categoryId, publication_year, qty, bookStatus, bookId]
         );
-        res.json({ success: true, message: 'বইয়ের তথ্য আপডেট হয়েছে!' });
+        res.json({ success: true, message: 'বইয়ের তথ্য ও কপি সংখ্যা আপডেট হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -134,10 +141,9 @@ app.put('/api/books/:id', async (req, res) => {
 app.delete('/api/books/:id', async (req, res) => {
     const bookId = req.params.id;
     try {
-        const [bookCheck] = await db.query('SELECT status FROM books WHERE book_id = ?', [bookId]);
-        if (bookCheck.length === 0) return res.status(404).json({ success: false, message: 'বইটি পাওয়া যায়নি!' });
-        if (bookCheck[0].status !== 'AVAILABLE') {
-            return res.status(400).json({ success: false, message: 'ইস্যু করা বই ডিলিট করা যাবে না!' });
+        const [activeLoans] = await db.query('SELECT loan_id FROM loans WHERE book_id = ? AND status = "ACTIVE"', [bookId]);
+        if (activeLoans.length > 0) {
+            return res.status(400).json({ success: false, message: 'এই বইটি বর্তমানে ইস্যু করা আছে, তাই ডিলিট করা যাবে না!' });
         }
         await db.query('DELETE FROM books WHERE book_id = ?', [bookId]);
         res.json({ success: true, message: 'বইটি ডিলিট করা হয়েছে!' });
@@ -220,11 +226,11 @@ app.delete('/api/members/:id', async (req, res) => {
     }
 });
 
-// ১২. সব ইস্যু ও রিটার্ন রেকর্ড (Loans) দেখার API
+// ১২. সব ইস্যু ও রিটার্ন রেকর্ড (Loans) দেখার API (ফোন নম্বর সহ)
 app.get('/api/loans', async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT l.loan_id, b.title AS book_title, b.isbn, m.full_name AS member_name, 
+            SELECT l.loan_id, b.title AS book_title, b.isbn, m.full_name AS member_name, m.phone AS member_phone,
                    u.name AS issued_by_name, l.issue_date, l.due_date, l.return_date, l.status
             FROM loans l
             JOIN books b ON l.book_id = b.book_id
@@ -238,29 +244,34 @@ app.get('/api/loans', async (req, res) => {
     }
 });
 
-// ১৩. নতুন বই ইস্যু করার API
+// ১৩. নতুন বই ইস্যু করার API (Quantity ১ কমবে)
 app.post('/api/loans', async (req, res) => {
     const { book_id, member_id, issued_by, due_date } = req.body;
     if (!book_id || !member_id || !issued_by || !due_date) {
         return res.status(400).json({ success: false, message: 'সবগুলো ঘর পূরণ করুন!' });
     }
     try {
-        const [bookCheck] = await db.query('SELECT status FROM books WHERE book_id = ?', [book_id]);
-        if (bookCheck.length === 0 || bookCheck[0].status !== 'AVAILABLE') {
-            return res.status(400).json({ success: false, message: 'এই বইটি বর্তমানে ইস্যু করার জন্য উপলব্ধ নেই!' });
+        const [bookCheck] = await db.query('SELECT quantity FROM books WHERE book_id = ?', [book_id]);
+        if (bookCheck.length === 0 || bookCheck[0].quantity <= 0) {
+            return res.status(400).json({ success: false, message: 'এই বইটির কোনো কপি বর্তমানে স্টকে নেই!' });
         }
+
+        const newQty = bookCheck[0].quantity - 1;
+        const newStatus = newQty > 0 ? 'AVAILABLE' : 'OUT_OF_STOCK';
+
         await db.query(
             'INSERT INTO loans (book_id, member_id, issued_by, issue_date, due_date, status) VALUES (?, ?, ?, CURDATE(), ?, "ACTIVE")',
             [book_id, member_id, issued_by, due_date]
         );
-        await db.query('UPDATE books SET status = "ISSUED" WHERE book_id = ?', [book_id]);
+        await db.query('UPDATE books SET quantity = ?, status = ? WHERE book_id = ?', [newQty, newStatus, book_id]);
+
         res.json({ success: true, message: 'বইটি সফলভাবে ইস্যু করা হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// ১৪. বই ফেরত নেওয়া করার API
+// ১৪. বই ফেরত নেওয়া করার API (Quantity ১ বাড়বে)
 app.put('/api/loans/:id/return', async (req, res) => {
     const loanId = req.params.id;
     try {
@@ -270,14 +281,15 @@ app.put('/api/loans/:id/return', async (req, res) => {
         }
         const bookId = loanRows[0].book_id;
         await db.query('UPDATE loans SET return_date = CURDATE(), status = "RETURNED" WHERE loan_id = ?', [loanId]);
-        await db.query('UPDATE books SET status = "AVAILABLE" WHERE book_id = ?', [bookId]);
+        await db.query('UPDATE books SET quantity = quantity + 1, status = "AVAILABLE" WHERE book_id = ?', [bookId]);
+
         res.json({ success: true, message: 'বইটি সফলভাবে ফেরত নেওয়া হয়েছে!' });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
 });
 
-// ১৫. নির্দিষ্ট একটি লোন রেকর্ড ডিলিট করার API
+// ১৫. নির্দিষ্ট একটি লোন রেকর্ড ডিলিট করার API (Active লোন ডিলিট হলে Quantity ১ বাড়বে)
 app.delete('/api/loans/:id', async (req, res) => {
     const loanId = req.params.id;
     try {
@@ -286,7 +298,7 @@ app.delete('/api/loans/:id', async (req, res) => {
             return res.status(404).json({ success: false, message: 'রেকর্ডটি পাওয়া যায়নি!' });
         }
         if (loanRows[0].status === 'ACTIVE') {
-            await db.query('UPDATE books SET status = "AVAILABLE" WHERE book_id = ?', [loanRows[0].book_id]);
+            await db.query('UPDATE books SET quantity = quantity + 1, status = "AVAILABLE" WHERE book_id = ?', [loanRows[0].book_id]);
         }
         await db.query('DELETE FROM loans WHERE loan_id = ?', [loanId]);
         res.json({ success: true, message: 'লোন রেকর্ডটি ডিলিট করা হয়েছে!' });
@@ -298,7 +310,10 @@ app.delete('/api/loans/:id', async (req, res) => {
 // ১৬. সব লোন রেকর্ড একসাথে ডিলিট (Clear All) করার API
 app.delete('/api/loans', async (req, res) => {
     try {
-        await db.query('UPDATE books SET status = "AVAILABLE" WHERE status = "ISSUED"');
+        const [activeLoans] = await db.query('SELECT book_id, COUNT(*) AS cnt FROM loans WHERE status = "ACTIVE" GROUP BY book_id');
+        for (const item of activeLoans) {
+            await db.query('UPDATE books SET quantity = quantity + ?, status = "AVAILABLE" WHERE book_id = ?', [item.cnt, item.book_id]);
+        }
         await db.query('DELETE FROM loans');
         res.json({ success: true, message: 'সব লোন রেকর্ড সফলভাবে ডিলিট করা হয়েছে!' });
     } catch (err) {
