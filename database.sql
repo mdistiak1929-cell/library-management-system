@@ -5,23 +5,6 @@ CREATE TABLE "authors" (
   PRIMARY KEY ("author_id")
 );
 
-DROP TABLE IF EXISTS books;
-CREATE TABLE "books" (
-  "book_id" int NOT NULL AUTO_INCREMENT,
-  "isbn" varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
-  "title" varchar(200) COLLATE utf8mb4_general_ci NOT NULL,
-  "author_id" int NOT NULL,
-  "category_id" int NOT NULL,
-  "publication_year" smallint DEFAULT NULL,
-  "status" varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'AVAILABLE',
-  PRIMARY KEY ("book_id"),
-  UNIQUE KEY "isbn" ("isbn"),
-  KEY "author_id" ("author_id"),
-  KEY "category_id" ("category_id"),
-  CONSTRAINT "books_ibfk_1" FOREIGN KEY ("author_id") REFERENCES "authors" ("author_id"),
-  CONSTRAINT "books_ibfk_2" FOREIGN KEY ("category_id") REFERENCES "categories" ("category_id")
-);
-
 DROP TABLE IF EXISTS categories;
 CREATE TABLE "categories" (
   "category_id" int NOT NULL AUTO_INCREMENT,
@@ -30,23 +13,22 @@ CREATE TABLE "categories" (
   UNIQUE KEY "category_name" ("category_name")
 );
 
-DROP TABLE IF EXISTS loans;
-CREATE TABLE "loans" (
-  "loan_id" int NOT NULL AUTO_INCREMENT,
-  "book_id" int NOT NULL,
-  "member_id" int NOT NULL,
-  "issued_by" int NOT NULL,
-  "issue_date" date NOT NULL,
-  "due_date" date NOT NULL,
-  "return_date" date DEFAULT NULL,
-  "status" varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'ACTIVE',
-  PRIMARY KEY ("loan_id"),
-  KEY "book_id" ("book_id"),
-  KEY "member_id" ("member_id"),
-  KEY "issued_by" ("issued_by"),
-  CONSTRAINT "loans_ibfk_1" FOREIGN KEY ("book_id") REFERENCES "books" ("book_id"),
-  CONSTRAINT "loans_ibfk_2" FOREIGN KEY ("member_id") REFERENCES "members" ("member_id"),
-  CONSTRAINT "loans_ibfk_3" FOREIGN KEY ("issued_by") REFERENCES "users" ("user_id")
+DROP TABLE IF EXISTS books;
+CREATE TABLE "books" (
+  "book_id" int NOT NULL AUTO_INCREMENT,
+  "isbn" varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  "title" varchar(200) COLLATE utf8mb4_general_ci NOT NULL,
+  "author_id" int NOT NULL,
+  "category_id" int NOT NULL,
+  "publication_year" smallint DEFAULT NULL,
+  "quantity" int NOT NULL DEFAULT 1,
+  "status" varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'AVAILABLE',
+  PRIMARY KEY ("book_id"),
+  UNIQUE KEY "isbn" ("isbn"),
+  KEY "author_id" ("author_id"),
+  KEY "category_id" ("category_id"),
+  CONSTRAINT "books_ibfk_1" FOREIGN KEY ("author_id") REFERENCES "authors" ("author_id"),
+  CONSTRAINT "books_ibfk_2" FOREIGN KEY ("category_id") REFERENCES "categories" ("category_id")
 );
 
 DROP TABLE IF EXISTS members;
@@ -75,3 +57,21 @@ CREATE TABLE "users" (
   UNIQUE KEY "email" ("email")
 );
 
+DROP TABLE IF EXISTS loans;
+CREATE TABLE "loans" (
+  "loan_id" int NOT NULL AUTO_INCREMENT,
+  "book_id" int NOT NULL,
+  "member_id" int NOT NULL,
+  "issued_by" int NOT NULL,
+  "issue_date" date NOT NULL,
+  "due_date" date NOT NULL,
+  "return_date" date DEFAULT NULL,
+  "status" varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT 'ACTIVE',
+  PRIMARY KEY ("loan_id"),
+  KEY "book_id" ("book_id"),
+  KEY "member_id" ("member_id"),
+  KEY "issued_by" ("issued_by"),
+  CONSTRAINT "loans_ibfk_1" FOREIGN KEY ("book_id") REFERENCES "books" ("book_id"),
+  CONSTRAINT "loans_ibfk_2" FOREIGN KEY ("member_id") REFERENCES "members" ("member_id"),
+  CONSTRAINT "loans_ibfk_3" FOREIGN KEY ("issued_by") REFERENCES "users" ("user_id")
+);
