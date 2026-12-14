@@ -75,3 +75,5 @@ CREATE TABLE "loans" (
   CONSTRAINT "loans_ibfk_2" FOREIGN KEY ("member_id") REFERENCES "members" ("member_id"),
   CONSTRAINT "loans_ibfk_3" FOREIGN KEY ("issued_by") REFERENCES "users" ("user_id")
 );
+INSERT IGNORE INTO users (name, email, password_hash, role, status) 
+VALUES ('System Admin', 'admin@gmail.com', 'admin123', 'ADMIN', 'ACTIVE');
