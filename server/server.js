@@ -32,13 +32,13 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-// ২. Master Recovery PIN দিয়ে পাসওয়ার্ড রিসেট API
+// ২. Master Recovery PIN দিয়ে পাসওয়ার্ড রিসেট API
 app.post('/api/reset-password', async (req, res) => {
     const { email, recoveryPin, newPassword } = req.body;
     const validPin = process.env.MASTER_RECOVERY_PIN || '789456';
 
     if (!recoveryPin || recoveryPin !== validPin) {
-        return res.status(401).json({ success: false, message: 'ভুল Master Recovery PIN দেওয়া হয়েছে!' });
+        return res.status(401).json({ success: false, message: 'ভুল Master Recovery PIN দেওয়া হয়েছে!' });
     }
     if (!newPassword || newPassword.length < 4) {
         return res.status(400).json({ success: false, message: 'নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে!' });
@@ -271,7 +271,7 @@ app.post('/api/loans', async (req, res) => {
     }
 });
 
-// ১৪. বই ফেরত নেওয়া করার API (Quantity ১ বাড়বে)
+// ১৪. বই ফেরত নেওয়া করার API (Quantity ১ বাড়বে)
 app.put('/api/loans/:id/return', async (req, res) => {
     const loanId = req.params.id;
     try {
@@ -289,7 +289,7 @@ app.put('/api/loans/:id/return', async (req, res) => {
     }
 });
 
-// ১৫. নির্দিষ্ট একটি লোন রেকর্ড ডিলিট করার API (Active লোন ডিলিট হলে Quantity ১ বাড়বে)
+// ১৫. নির্দিষ্ট একটি লোন রেকর্ড ডিলিট করার API (Active লোন ডিলিট হলে Quantity ১ বাড়বে)
 app.delete('/api/loans/:id', async (req, res) => {
     const loanId = req.params.id;
     try {
@@ -321,7 +321,24 @@ app.delete('/api/loans', async (req, res) => {
     }
 });
 
+// সার্ভার চালুর সময় ডিফল্ট অ্যাডমিন অ্যাকাউন্ট নিশ্চিত করার ফাংশন
+async function ensureDefaultAdmin() {
+    try {
+        const [existing] = await db.query('SELECT user_id FROM users WHERE email = ?', ['admin@gmail.com']);
+        if (existing.length === 0) {
+            await db.query(
+                'INSERT INTO users (name, email, password_hash, role, status) VALUES (?, ?, ?, ?, ?)',
+                ['System Admin', 'admin@gmail.com', 'admin123', 'ADMIN', 'ACTIVE']
+            );
+            console.log('Default admin account ready: admin@gmail.com / admin123');
+        }
+    } catch (err) {
+        console.error('Default admin setup error:', err.message);
+    }
+}
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
+    await ensureDefaultAdmin();
     console.log(`Server running at http://localhost:${PORT}`);
 });
